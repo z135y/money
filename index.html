@@ -3,12 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>🍵 茶葉 POS - 旗艦營運版 (雙向雲端會員+人因快結+全班次點鈔)</title>
+    <title>🍵 茶葉 POS - 旗艦營運版 (雙向雲端會員+入會QR+多機庫存同步+人因快結)</title>
+    <!-- 引入輕量級純前端 QR Code 產生器 (供現場入會 QR 彈窗即時渲染) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         :root { 
             --primary: #2c3e50; --success: #27ae60; --warning: #f39c12; 
             --danger: #e74c3c; --line-green: #00c300; --bank-blue: #0984e3; --bg: #eef2f5;
-            --crm-purple: #8e44ad;
+            --crm-purple: #8e44ad; --qr-teal: #16a085;
             --inv-bg: #151e2b; --inv-border: #00e5ff; --inv-text: #e2e8f0;
             --inv-th: #8a9ba8; --inv-price: #00e676;
         }
@@ -22,8 +24,9 @@
         .offline-pill { background: var(--danger); }
         .shift-badge { background: rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 8px; font-size: 11px; color: #ecf0f1; }
         
-        .nav-btn { border: none; padding: 7px 14px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; }
+        .nav-btn { border: none; padding: 7px 13px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 5px; min-height: 34px; }
         .nav-btn:active { transform: scale(0.96); }
+        .btn-qr-reg { background: var(--qr-teal); color: white; }
         .btn-crm { background: var(--crm-purple); color: white; }
         .btn-orders { background: #576574; color: white; }
         .btn-inv { background: #00e5ff; color: #151e2b; }
@@ -107,10 +110,15 @@
         .btn-pay { padding: 14px 10px; background: var(--success); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(39,174,96,0.3); }
 
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); display: none; justify-content: center; align-items: center; z-index: 10000; }
+        .modal-privacy { background: rgba(15,23,42,0.96); } /* 展示入會 QR 給客人時完全遮蔽後方營業額 */
         .modal-body { background: white; padding: 22px 24px; border-radius: 20px; text-align: center; width: 380px; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
         
         .qr-wrapper { width: 200px; height: 200px; margin: 10px auto; background: white; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #eee; overflow: hidden; }
         .qr-wrapper img { width: 100%; height: 100%; object-fit: contain; }
+
+        /* 會員自助入會大 QR Code 容器 */
+        .reg-qr-stage { width: 256px; height: 256px; margin: 14px auto; padding: 14px; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
+        .reg-qr-stage img, .reg-qr-stage canvas { max-width: 100%; max-height: 100%; }
 
         .modal-input { width: 100%; padding: 10px; margin-bottom: 10px; border: 2px solid #e2e8f0; border-radius: 10px; font-size: 15px; text-align: center; outline: none; }
         .form-group { text-align: left; margin-bottom: 10px; }
@@ -175,6 +183,42 @@
 
 <div id="toast"></div>
 <div id="printArea"></div>
+
+<!-- ⭐ 現場消費者掃碼入會 QR Code 展示彈窗 (高遮蔽防窺) -->
+<div class="modal modal-privacy" id="regQrModal">
+    <div class="modal-body" style="width: 400px;">
+        <div style="font-size:11px; letter-spacing:2px; color:#8c6d46; font-weight:bold; margin-bottom:4px;">SHIN LI FA TEA × 嗜茶人</div>
+        <h3 style="margin:0; font-size:21px; color:#2c3e35;">🎁 掃碼加入茶友會員</h3>
+        <div style="display:inline-block; margin-top:8px; background:#8c6d46; color:white; padding:4px 14px; border-radius:16px; font-size:12px; font-weight:bold;">
+            新會員首次註冊即贈 50 點（可折抵 $50）
+        </div>
+
+        <div id="regQrLocalWarn" style="display:none; margin-top:10px; background:#fee2e2; color:#b91c1c; padding:8px 10px; border-radius:8px; font-size:11px; font-weight:bold; text-align:left; line-height:1.4;">
+            ⚠️ 偵測到目前為本機路徑 (file://)，手機掃碼將無法開啟！請點擊下方「⚙️ 設定 / 鎖定正式入會網址」貼上您的 GitHub Pages 正式網址。
+        </div>
+
+        <div class="reg-qr-stage" id="regQrCanvasBox"></div>
+        <div id="regQrUrlDisplay" style="font-size:11px; color:#64748b; word-break:break-all; margin-bottom:12px; background:#f8fafc; padding:6px 8px; border-radius:6px;"></div>
+
+        <div style="display:flex; gap:8px; margin-bottom:10px;">
+            <button type="button" onclick="syncAfterCustomerScan()" style="flex:1.4; padding:12px 8px; background:var(--qr-teal); color:white; border:none; border-radius:10px; font-size:13px; font-weight:bold; cursor:pointer;">🔄 掃碼完成，同步新會員</button>
+            <button type="button" onclick="copyRegUrl()" style="flex:1; padding:12px 8px; background:#e2e8f0; color:var(--primary); border:none; border-radius:10px; font-size:13px; font-weight:bold; cursor:pointer;">📋 複製連結</button>
+        </div>
+
+        <div style="border-top:1px dashed #e2e8f0; padding-top:8px;">
+            <button type="button" onclick="toggleRegUrlEditor()" style="background:none; border:none; color:#94a3b8; font-size:11px; cursor:pointer; text-decoration:underline;">⚙️ 設定 / 鎖定正式入會網址</button>
+            <div id="regUrlEditorBox" style="display:none; margin-top:8px; text-align:left;">
+                <input type="url" id="customRegUrlInput" class="form-input" placeholder="https://您的帳號.github.io/專案/register.html" style="margin-bottom:6px; font-size:12px;">
+                <div style="display:flex; gap:6px;">
+                    <button type="button" onclick="saveCustomRegUrl()" style="flex:1; background:var(--primary); color:white; border:none; padding:7px; border-radius:6px; font-size:12px; font-weight:bold; cursor:pointer;">💾 儲存並重繪 QR</button>
+                    <button type="button" onclick="resetCustomRegUrl()" style="background:#f1f5f9; color:#64748b; border:none; padding:7px 10px; border-radius:6px; font-size:12px; cursor:pointer;">自動偵測</button>
+                </div>
+            </div>
+        </div>
+
+        <button onclick="closeModal('regQrModal')" style="background:none; border:none; color:#64748b; margin-top:12px; font-size:13px; font-weight:bold; cursor:pointer;">關閉並返回收銀</button>
+    </div>
+</div>
 
 <!-- 觸控版掛單備註輸入彈窗 -->
 <div class="modal" id="holdInputModal">
@@ -538,6 +582,8 @@
             <span class="shift-badge" id="topShiftBadge">當班：未開班</span>
         </div>
         <div class="header-group">
+            <!-- ⭐ 現場會員掃碼入會 QR 按鈕 -->
+            <button class="nav-btn btn-qr-reg" onclick="openRegQrModal()">📱 入會 QR</button>
             <button class="nav-btn btn-crm" onclick="openMemberDirModal()">👥 會員名錄</button>
             <button class="nav-btn btn-orders" onclick="openHistoryModal()">🧾 訂單/改帳</button>
             <span style="color:#475569;">|</span>
@@ -649,7 +695,7 @@
         <div class="inv-header">
             <div>
                 <h2 class="inv-title">庫存與商品管理</h2>
-                <span style="color:#8a9ba8; font-size:13px;">即時庫存調整與新商品 SKU 建檔</span>
+                <span style="color:#8a9ba8; font-size:13px;">即時庫存調整與新商品 SKU 建檔（每 15 秒自動與線上試算表校準）</span>
             </div>
             <button class="btn-add-prod" onclick="openAddProductModal()">➕ 新增商品</button>
         </div>
@@ -755,8 +801,119 @@
         setupUSB(); 
         updateTopShiftBadge();
         refreshAllCloudData(false);
+
+        // 每 15 秒背景校準一次試算表庫存（僅在無待同步佇列且未開啟庫存編輯時執行）
+        setInterval(() => {
+            if (navigator.onLine && !isSyncing && syncQueue.length === 0 && !isInventoryView) {
+                refreshStock(false);
+            }
+        }, 15000);
+
+        // 平板喚醒或切換分頁回來立刻重拉雲端庫存
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && navigator.onLine && syncQueue.length === 0) {
+                refreshStock(false);
+            }
+        });
     };
 
+    // ===============================================
+    // 📱 現場入會 QR Code 展示與網址管理模組
+    // ===============================================
+    function getResolvedRegUrl() {
+        const saved = localStorage.getItem('pos_v11_reg_url');
+        if (saved && saved.trim()) return saved.trim();
+        try {
+            return new URL('register.html', window.location.href).href;
+        } catch (e) {
+            return '';
+        }
+    }
+
+    function openRegQrModal() {
+        const url = getResolvedRegUrl();
+        document.getElementById('regUrlEditorBox').style.display = 'none';
+        document.getElementById('customRegUrlInput').value = localStorage.getItem('pos_v11_reg_url') || url;
+        renderRegQrCode(url);
+        document.getElementById('regQrModal').style.display = 'flex';
+    }
+
+    function renderRegQrCode(url) {
+        const container = document.getElementById('regQrCanvasBox');
+        const urlTextEl = document.getElementById('regQrUrlDisplay');
+        const warnEl = document.getElementById('regQrLocalWarn');
+
+        container.innerHTML = '';
+        urlTextEl.innerText = url || '尚未設定網址';
+
+        const isLocalFile = !url || url.startsWith('file://');
+        warnEl.style.display = isLocalFile ? 'block' : 'none';
+
+        if (!url) {
+            container.innerHTML = '<div style="color:#94a3b8; font-size:13px;">請先設定正式入會網址</div>';
+            return;
+        }
+
+        if (typeof QRCode !== 'undefined') {
+            new QRCode(container, {
+                text: url,
+                width: 224,
+                height: 224,
+                colorDark: "#1d2923",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        } else {
+            const img = document.createElement('img');
+            img.src = `https://api.qrserver.com/v1/create-qr-code/?size=224x224&margin=8&data=${encodeURIComponent(url)}`;
+            img.alt = '入會 QR Code';
+            container.appendChild(img);
+        }
+    }
+
+    function toggleRegUrlEditor() {
+        const box = document.getElementById('regUrlEditorBox');
+        box.style.display = (box.style.display === 'none' || box.style.display === '') ? 'block' : 'none';
+    }
+
+    function saveCustomRegUrl() {
+        const val = document.getElementById('customRegUrlInput').value.trim();
+        if (!/^https?:\/\//i.test(val)) {
+            return notify("❌ 請輸入以 https:// 開頭的正式網址", true);
+        }
+        localStorage.setItem('pos_v11_reg_url', val);
+        renderRegQrCode(val);
+        document.getElementById('regUrlEditorBox').style.display = 'none';
+        notify("✅ 已鎖定正式入會網址並更新 QR Code");
+    }
+
+    function resetCustomRegUrl() {
+        localStorage.removeItem('pos_v11_reg_url');
+        const autoUrl = getResolvedRegUrl();
+        document.getElementById('customRegUrlInput').value = autoUrl;
+        renderRegQrCode(autoUrl);
+        notify("🔄 已恢復自動偵測同目錄網址");
+    }
+
+    function copyRegUrl() {
+        const url = getResolvedRegUrl();
+        if (!url) return;
+        if (navigator.clipboard) {
+            navigator.clipboard.writeText(url).then(() => notify("📋 入會連結已複製到剪貼簿"));
+        } else {
+            prompt("請手動複製下方入會連結：", url);
+        }
+    }
+
+    async function syncAfterCustomerScan() {
+        await syncMembersFromCloud(true);
+        closeModal('regQrModal');
+        document.getElementById('memberQuickInput').focus();
+    }
+
+    // ===============================================
+    // ☁️ 雲端資料雙向同步與基礎 POS 邏輯
+    // ===============================================
     function refreshAllCloudData(showNotify = true) {
         refreshStock(showNotify);
         syncMembersFromCloud(showNotify);
@@ -764,7 +921,7 @@
 
     async function syncMembersFromCloud(showNotify = false) {
         if (!SCRIPT_URL || !navigator.onLine) return;
-        const fetchUrl = `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getMembers`;
+        const fetchUrl = `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getMembers&t=${Date.now()}`;
         try {
             const r = await fetch(fetchUrl);
             const cloudMembers = await r.json();
@@ -1344,7 +1501,7 @@
 
     function fetchCloudMemberHistory() {
         if (!viewingHistoryPhone || !navigator.onLine || !SCRIPT_URL) return notify("⚠️ 無法連線雲端或離線中", true);
-        const fetchUrl = `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getMemberOrders&phone=${encodeURIComponent(viewingHistoryPhone)}`;
+        const fetchUrl = `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getMemberOrders&phone=${encodeURIComponent(viewingHistoryPhone)}&t=${Date.now()}`;
         fetch(fetchUrl).then(r => r.json()).then(cloudOrders => {
             if (!Array.isArray(cloudOrders)) return;
             let mergedCount = 0;
@@ -1435,7 +1592,6 @@
     function maskPhone(phone) { return phone ? String(phone).replace(/^(\d{4})\d{3}(\d{3})$/, '$1-***-$2') : ''; }
     function saveMembersCatalog() { localStorage.setItem('pos_v11_members', JSON.stringify(MEMBERS)); }
 
-    // 支援秒抓剛透過獨立入會頁 register.html 註冊的新會員 (自動向雲端同步補抓)
     async function lookupMember() {
         const kw = document.getElementById('memberQuickInput').value.trim();
         if (!kw) return openMemberDirModal();
@@ -1864,15 +2020,26 @@
         }
     }
 
+    // 盤點單品儲存時，真實驗證後端回應並與線上試算表同步
     async function syncSingleStock(id) {
         if (!navigator.onLine) return notify("⚠️ 離線狀態無法同步", true);
         const p = PRODUCTS.find(x => x.id === id); if (!p) return;
         try {
-            const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'updateStock', id: p.id, name: p.name, stock: p.stock, ts: Date.now() }) });
-            if (!res.ok) throw new Error('HTTP ' + res.status);
-            notify(`✅ [${p.name}] 雲端庫存已更新為: ${p.stock}`);
+            const res = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ action: 'updateStock', id: p.id, name: p.name, stock: p.stock, ts: Date.now() })
+            });
+            const text = await res.text();
+            if (!res.ok || text.includes('Error') || text.includes('<!DOCTYPE html>')) {
+                throw new Error(text);
+            }
             document.getElementById(`inv-input-${id}`).classList.remove('unsynced');
-        } catch (e) { notify("❌ 庫存同步失敗", true); }
+            notify(`✅ [${p.name}] 線上庫存已更新為: ${p.stock}`);
+            refreshStock(false);
+        } catch (e) {
+            notify("❌ 庫存同步失敗：" + e.message, true);
+        }
     }
 
     function renderInventory() {
@@ -2014,6 +2181,7 @@
         el.style.color = syncQueue.length > 0 ? '#f59e0b' : '#cbd5e1';
     }
 
+    // 佇列寫入完畢後立刻向試算表重拉 C 欄真實庫存，確保平板、電腦與雲端三端一致
     async function processQueue(manualTrigger = false) {
         if (!navigator.onLine || syncQueue.length === 0 || isSyncing || !SCRIPT_URL) {
             if (manualTrigger && syncQueue.length === 0) notify("✅ 目前無待同步資料");
@@ -2021,12 +2189,22 @@
         }
         isSyncing = true;
         try {
-            const response = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(syncQueue[0]) });
+            const response = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify(syncQueue[0])
+            });
             const text = await response.text();
-            if (!response.ok || text.includes('<!DOCTYPE html>')) throw new Error("Apps Script 回應異常");
+            if (!response.ok || text.includes('<!DOCTYPE html>') || text === 'Busy') {
+                throw new Error("Apps Script 忙碌或權限異常");
+            }
             syncQueue.shift(); saveData(); isSyncing = false; 
-            if (syncQueue.length > 0) processQueue(manualTrigger);
-            else if (manualTrigger) notify("✅ 所有待同步資料已寫入 Google Sheets！");
+            if (syncQueue.length > 0) {
+                processQueue(manualTrigger);
+            } else {
+                refreshStock(false);
+                if (manualTrigger) notify("✅ 所有待同步資料已寫入 Google Sheets 並完成庫存校準！");
+            }
         } catch(e) { 
             isSyncing = false;
             if (manualTrigger) notify("❌ 雲端同步失敗：請確認權限設為所有人", true);
@@ -2035,11 +2213,14 @@
 
     function refreshStock(showNotify = true) {
         if (!SCRIPT_URL || !navigator.onLine) return;
-        fetch(`${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getStock`).then(r => r.json()).then(d => {
-            PRODUCTS.forEach(p => { if(d[p.id] !== undefined) p.stock = d[p.id]; });
+        const url = `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getStock&t=${Date.now()}`;
+        fetch(url).then(r => r.json()).then(d => {
+            PRODUCTS.forEach(p => {
+                if (d[p.id] !== undefined) p.stock = Number(d[p.id]);
+            });
             saveProductsCatalog();
             if(isInventoryView) renderInventory(); else render();
-            if (showNotify) notify("🔄 庫存已從雲端同步");
+            if (showNotify) notify("🔄 已與線上試算表同步最新庫存");
         }).catch(() => { if (showNotify) notify("⚠️ 無法載入雲端庫存", true); });
     }
 
