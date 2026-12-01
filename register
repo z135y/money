@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>🍵 嗜茶人 × 鑫利發茶園｜會員自助入會禮 50 點</title>
+    <style>
+        :root {
+            --bg: #f6f4ef; --card: #ffffff; --primary: #2c3e35;
+            --accent: #8c6d46; --success: #2e7d32; --danger: #c62828;
+            --text: #2b2b2b; --muted: #757575;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Microsoft JhengHei", sans-serif;
+            margin: 0; background-color: var(--bg); color: var(--text);
+            display: flex; justify-content: center; align-items: flex-start;
+            min-height: 100vh; padding: 20px 16px;
+        }
+        .container {
+            width: 100%; max-width: 420px; background: var(--card);
+            border-radius: 20px; box-shadow: 0 10px 30px rgba(44, 62, 53, 0.08);
+            overflow: hidden; border: 1px solid #e6e1d6;
+        }
+        .header { background: var(--primary); color: #f6f4ef; padding: 28px 24px 24px; text-align: center; }
+        .brand-sub { font-size: 12px; letter-spacing: 2px; color: #d4c4a8; margin-bottom: 6px; }
+        .header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 1px; }
+        .gift-badge { display: inline-block; margin-top: 12px; background: var(--accent); color: #fff; padding: 6px 16px; border-radius: 20px; font-size: 13px; font-weight: bold; }
+        .form-body { padding: 24px; }
+        .form-group { margin-bottom: 16px; }
+        .form-group label { display: block; font-size: 13px; font-weight: bold; color: var(--primary); margin-bottom: 6px; }
+        .req { color: var(--danger); margin-left: 2px; }
+        .form-control { width: 100%; padding: 12px 14px; border: 1.5px solid #dcd7cc; border-radius: 10px; font-size: 15px; outline: none; background: #fcfbf9; }
+        .form-control:focus { border-color: var(--primary); background: #fff; }
+        .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .consent-box { background: #f8f6f1; padding: 12px; border-radius: 10px; font-size: 12px; color: var(--muted); line-height: 1.5; margin-bottom: 18px; display: flex; align-items: flex-start; gap: 8px; }
+        .consent-box input { margin-top: 3px; transform: scale(1.15); }
+        .btn-submit { width: 100%; padding: 15px; background: var(--primary); color: #fff; border: none; border-radius: 12px; font-size: 16px; font-weight: bold; cursor: pointer; letter-spacing: 1px; }
+        .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+        .error-msg { color: var(--danger); font-size: 13px; text-align: center; margin-bottom: 12px; font-weight: bold; display: none; }
+
+        .success-view { display: none; padding: 28px 24px; text-align: center; }
+        .status-tag { display: inline-block; background: #e8f5e9; color: var(--success); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: bold; margin-bottom: 12px; }
+        .member-card { background: linear-gradient(135deg, #2c3e35 0%, #1d2923 100%); color: #f6f4ef; border-radius: 16px; padding: 20px; margin: 14px 0 18px; box-shadow: 0 8px 20px rgba(44, 62, 53, 0.2); text-align: left; }
+        .mc-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .mc-points { font-size: 28px; font-weight: 900; color: #e5c687; }
+        .barcode-box { background: #ffffff; padding: 12px 10px 8px; border-radius: 10px; text-align: center; margin-top: 12px; }
+        .barcode-num { font-family: monospace; font-size: 14px; letter-spacing: 3px; color: #111; font-weight: bold; margin-top: 4px; }
+        .tip-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <div class="brand-sub">SHIN LI FA TEA × 嗜茶人</div>
+        <h1>加入茶友會員</h1>
+        <div class="gift-badge">🎁 新會員首次註冊即贈 50 點（可折抵 $50）</div>
+    </div>
+
+    <div class="form-body" id="registerFormView">
+        <div class="error-msg" id="errBox"></div>
+
+        <div class="form-group">
+            <label>手機號碼 (將作為您的會員帳號)<span class="req">*</span></label>
+            <input type="tel" id="phoneInput" class="form-control" maxlength="10" placeholder="請輸入 09 開頭 10 碼手機號碼" inputmode="numeric">
+        </div>
+
+        <div class="form-group">
+            <label>您的稱呼 / 姓名<span class="req">*</span></label>
+            <input type="text" id="nameInput" class="form-control" placeholder="例如：林小姐、陳先生">
+        </div>
+
+        <div class="row-2">
+            <div class="form-group">
+                <label>性別</label>
+                <select id="genderInput" class="form-control">
+                    <option value="未知">不透露</option>
+                    <option value="女">女</option>
+                    <option value="男">男</option>
+                    <option value="多元">多元</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>年齡區間</label>
+                <select id="ageInput" class="form-control">
+                    <option value="-20">20 歲以下</option>
+                    <option value="21-35">21 - 35 歲</option>
+                    <option value="36-50" selected>36 - 50 歲</option>
+                    <option value="51+">51 歲以上</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>平時偏好的茶品風味</label>
+            <select id="prefInput" class="form-control">
+                <option value="">請選擇您喜歡的茶韻（選填）</option>
+                <option value="清香型（文山包種 / 碧螺春）">清香型（文山包種 / 碧螺春）</option>
+                <option value="蜜香熟果韻（蜜香紅茶 / 東方美人）">蜜香熟果韻（蜜香紅茶 / 東方美人）</option>
+                <option value="重焙火茶韻（焙香茶穗 / 凍頂烏龍）">重焙火茶韻（焙香茶穗 / 凍頂烏龍）</option>
+                <option value="高山甘醇（大禹嶺 / 阿里山 / 杉林溪）">高山甘醇（大禹嶺 / 阿里山 / 杉林溪）</option>
+                <option value="紅烏龍醇厚果香">紅烏龍醇厚果香</option>
+                <option value="無糖冷泡 / 現萃原茶">無糖冷泡 / 現萃原茶</option>
+                <option value="偏好茶點甜點（茶布丁）">偏好茶點甜點（茶布丁）</option>
+            </select>
+        </div>
+
+        <label class="consent-box">
+            <input type="checkbox" id="consentChk" checked>
+            <span>我同意嗜茶人與鑫利發茶園於會員集點、消費紀錄查詢及茶品優惠通知之目的範圍內蒐集並利用上述資料。</span>
+        </label>
+
+        <button type="button" class="btn-submit" id="submitBtn" onclick="submitSelfRegister()">立即加入並領取 50 點</button>
+    </div>
+
+    <div class="success-view" id="successView">
+        <div class="status-tag" id="resStatusTag">🎉 入會成功！已獲贈 50 點</div>
+        <h2 style="margin: 4px 0 6px; font-size: 20px; color: var(--primary);" id="resGreeting">歡迎加入嗜茶人</h2>
+        <div style="font-size: 13px; color: var(--muted);">結帳時出示下方條碼或報手機號碼即可折抵</div>
+
+        <div class="member-card">
+            <div class="mc-top">
+                <div>
+                    <div style="font-size: 11px; color: #b8c4bc;">MEMBER CARD</div>
+                    <div style="font-size: 18px; font-weight: bold; margin-top: 2px;" id="cardName">-</div>
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 11px; color: #b8c4bc;">目前可用點數</div>
+                    <div class="mc-points"><span id="cardPoints">50</span> <small style="font-size: 13px;">點</small></div>
+                </div>
+            </div>
+
+            <div class="barcode-box">
+                <svg id="memberBarcodeSvg" style="width: 100%; height: 64px;"></svg>
+                <div class="barcode-num" id="cardPhoneText">0900000000</div>
+            </div>
+        </div>
+
+        <div class="tip-text">
+            • 消費規則：實付每滿 $100 累積 1 點，1 點可折抵 $1。<br>
+            • 建議將此畫面截圖保存，日後結帳出示條碼更快速。
+        </div>
+    </div>
+</div>
+
+<script>
+    // ⚠️ 請貼上您獨立部署「後端 API 2 (Register_Code.gs)」後取得的 /exec 網址
+    const REGISTER_API_URL = "請貼上獨立註冊API的exec網址";
+
+    function renderCode39SVG(svgId, text) {
+        const patterns = {
+            '0': '111221211', '1': '211211112', '2': '112211112', '3': '212211111',
+            '4': '111221112', '5': '211221111', '6': '112221111', '7': '111211212',
+            '8': '211211211', '9': '112211211', '*': '121121211'
+        };
+        const fullText = `*${text}*`;
+        let x = 10; const unit = 2.2; let rects = '';
+        for (let c = 0; c < fullText.length; c++) {
+            const pat = patterns[fullText[c]]; if (!pat) continue;
+            for (let i = 0; i < 9; i++) {
+                const w = (pat[i] === '2' ? 2.5 : 1) * unit;
+                if (i % 2 === 0) rects += `<rect x="${x}" y="4" width="${w}" height="56" fill="#000"/>`;
+                x += w;
+            }
+            x += unit;
+        }
+        const svg = document.getElementById(svgId);
+        svg.setAttribute('viewBox', `0 0 ${x + 10} 64`);
+        svg.innerHTML = rects;
+    }
+
+    function showError(msg) {
+        const box = document.getElementById('errBox');
+        box.innerText = msg; box.style.display = 'block';
+    }
+
+    async function submitSelfRegister() {
+        document.getElementById('errBox').style.display = 'none';
+        if (!REGISTER_API_URL.startsWith('https://script.google.com/')) {
+            return showError("系統尚未設定獨立入會 API 網址，請聯絡門市人員");
+        }
+
+        const phone = document.getElementById('phoneInput').value.trim();
+        const name = document.getElementById('nameInput').value.trim();
+        const gender = document.getElementById('genderInput').value;
+        const age = document.getElementById('ageInput').value;
+        const preference = document.getElementById('prefInput').value;
+        const agreed = document.getElementById('consentChk').checked;
+
+        if (!/^09\d{8}$/.test(phone)) return showError("請輸入正確的 10 碼手機號碼（09 開頭）");
+        if (!name) return showError("請輸入您的稱呼或姓名");
+        if (!agreed) return showError("請勾選同意會員資料蒐集條款");
+
+        const btn = document.getElementById('submitBtn');
+        btn.disabled = true; btn.innerText = "資料傳送與領點中...";
+
+        try {
+            const response = await fetch(REGISTER_API_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    action: 'selfRegisterMember',
+                    member: { phone, name, gender, age, preference }
+                })
+            });
+            const result = await response.json();
+
+            if (result.status === 'created') {
+                document.getElementById('resStatusTag').innerText = "🎉 入會成功！已獲贈 50 點";
+                document.getElementById('resGreeting').innerText = `${name}，歡迎加入嗜茶人！`;
+                document.getElementById('cardName').innerText = name;
+                document.getElementById('cardPoints').innerText = result.points || 50;
+            } else if (result.status === 'exists') {
+                document.getElementById('resStatusTag').innerText = "👋 您已是茶友會員（不重複發放新戶禮）";
+                document.getElementById('resStatusTag').style.background = "#fff3e0";
+                document.getElementById('resStatusTag').style.color = "#e65100";
+                document.getElementById('resGreeting').innerText = `${result.name}，歡迎回來！`;
+                document.getElementById('cardName').innerText = result.name;
+                document.getElementById('cardPoints').innerText = result.points;
+            } else {
+                throw new Error(result.message || "註冊失敗");
+            }
+
+            document.getElementById('cardPhoneText').innerText = phone;
+            renderCode39SVG('memberBarcodeSvg', phone);
+            document.getElementById('registerFormView').style.display = 'none';
+            document.getElementById('successView').style.display = 'block';
+        } catch (err) {
+            showError("連線失敗，請確認網路狀態或稍後再試");
+            btn.disabled = false; btn.innerText = "立即加入並領取 50 點";
+        }
+    }
+</script>
+
+</body>
+</html>
