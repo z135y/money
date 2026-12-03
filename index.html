@@ -110,13 +110,12 @@
         .btn-pay { padding: 14px 10px; background: var(--success); color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 900; cursor: pointer; box-shadow: 0 4px 12px rgba(39,174,96,0.3); }
 
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); display: none; justify-content: center; align-items: center; z-index: 10000; }
-        .modal-privacy { background: rgba(15,23,42,0.96); } /* 展示入會 QR 給客人時完全遮蔽後方營業額 */
+        .modal-privacy { background: rgba(15,23,42,0.96); }
         .modal-body { background: white; padding: 22px 24px; border-radius: 20px; text-align: center; width: 380px; max-height: 92vh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
         
         .qr-wrapper { width: 200px; height: 200px; margin: 10px auto; background: white; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #eee; overflow: hidden; }
         .qr-wrapper img { width: 100%; height: 100%; object-fit: contain; }
 
-        /* 會員自助入會大 QR Code 容器 */
         .reg-qr-stage { width: 256px; height: 256px; margin: 14px auto; padding: 14px; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 16px; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(0,0,0,0.06); }
         .reg-qr-stage img, .reg-qr-stage canvas { max-width: 100%; max-height: 100%; }
 
@@ -718,7 +717,7 @@
 </div>
 
 <script>
-    // ✅ 後端 API 1 (POS 內部專用網址)
+    // ✅ 後端 API 1 (POS 內部專用網址 — 請保持指向「pos」專案，不可填成 register 入會網址)
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxVpHmGnoTFgJvOIftI4AabIqSP-zWGfN8gN3YUY2SbLn7tjY5N9-ZnCxlspKAIlq6F-w/exec"; 
     const LINE_PAY_IMG = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="; 
     const BANK_TRANSFER_IMG = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
@@ -2034,6 +2033,9 @@
             if (!res.ok || text.includes('Error') || text.includes('<!DOCTYPE html>')) {
                 throw new Error(text);
             }
+            if (text.includes('無效的操作請求')) {
+                throw new Error("SCRIPT_URL 誤填成入會 API 網址，請改回 POS 專案網址");
+            }
             document.getElementById(`inv-input-${id}`).classList.remove('unsynced');
             notify(`✅ [${p.name}] 線上庫存已更新為: ${p.stock}`);
             refreshStock(false);
@@ -2195,8 +2197,14 @@
                 body: JSON.stringify(syncQueue[0])
             });
             const text = await response.text();
-            if (!response.ok || text.includes('<!DOCTYPE html>') || text === 'Busy') {
-                throw new Error("Apps Script 忙碌或權限異常");
+            if (!response.ok || text.includes('<!DOCTYPE html>')) {
+                throw new Error("Apps Script 權限未設為「所有人」或網址錯誤");
+            }
+            if (text === 'Busy') {
+                throw new Error("試算表忙碌中，稍後自動重試");
+            }
+            if (text.includes('無效的操作請求')) {
+                throw new Error("API 網址誤填成入會 API 網址，請改回 POS 專案網址");
             }
             syncQueue.shift(); saveData(); isSyncing = false; 
             if (syncQueue.length > 0) {
@@ -2207,7 +2215,7 @@
             }
         } catch(e) { 
             isSyncing = false;
-            if (manualTrigger) notify("❌ 雲端同步失敗：請確認權限設為所有人", true);
+            if (manualTrigger) notify("❌ " + e.message, true);
         }
     }
 
@@ -2215,13 +2223,17 @@
         if (!SCRIPT_URL || !navigator.onLine) return;
         const url = `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getStock&t=${Date.now()}`;
         fetch(url).then(r => r.json()).then(d => {
+            if (d && d.status === 'ready') {
+                if (showNotify) notify("❌ SCRIPT_URL 誤填成入會 API，請改回 POS API 網址！", true);
+                return;
+            }
             PRODUCTS.forEach(p => {
                 if (d[p.id] !== undefined) p.stock = Number(d[p.id]);
             });
             saveProductsCatalog();
             if(isInventoryView) renderInventory(); else render();
             if (showNotify) notify("🔄 已與線上試算表同步最新庫存");
-        }).catch(() => { if (showNotify) notify("⚠️ 無法載入雲端庫存", true); });
+        }).catch(() => { if (showNotify) notify("⚠️ 無法載入雲端庫存（請檢查 POS API 部署權限）", true); });
     }
 
     function initNet() {
