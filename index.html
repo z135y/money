@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>🍵 茶葉 POS - 旗艦營運版 (跨裝置自適應+雙向雲端會員+移除稽核+多機庫存同步)</title>
+    <title>🍵 茶葉 POS - 旗艦營運版 (自訂優惠+品類分級折點+多機庫存同步+跨裝置自適應)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
     <style>
         :root {
             --primary: #2c3e50; --success: #27ae60; --warning: #f39c12;
             --danger: #e74c3c; --line-green: #00c300; --bank-blue: #0984e3; --bg: #eef2f5;
-            --crm-purple: #8e44ad; --qr-teal: #16a085;
+            --crm-purple: #8e44ad; --qr-teal: #16a085; --promo-orange: #e67e22;
             --inv-bg: #151e2b; --inv-border: #00e5ff; --inv-text: #e2e8f0;
             --inv-th: #8a9ba8; --inv-price: #00e676;
         }
@@ -43,6 +43,7 @@
         .nav-btn:active { transform: scale(0.96); }
         .btn-qr-reg { background: var(--qr-teal); color: white; }
         .btn-crm { background: var(--crm-purple); color: white; }
+        .btn-promo { background: var(--promo-orange); color: white; }
         .btn-orders { background: #576574; color: white; }
         .btn-inv { background: #00e5ff; color: #151e2b; }
         .btn-shift-mgr { background: var(--warning); color: #1e272e; }
@@ -85,8 +86,8 @@
         .member-search-row input { flex: 1; min-width: 0; padding: 7px 10px; border: 1px solid #d2b4de; border-radius: 8px; font-size: 13px; outline: none; background: white; }
         .btn-member-bind { background: var(--crm-purple); color: white; border: none; padding: 0 11px; border-radius: 8px; font-size: 12px; font-weight: bold; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
         .member-card-active { display: none; background: white; border: 1px solid #d2b4de; border-radius: 10px; padding: 7px 10px; font-size: 12px; }
-        .member-redeem-row { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e8daef; font-size: 12px; }
-        .member-redeem-row input { width: 58px; padding: 4px; border: 1px solid #bdc3c7; border-radius: 6px; text-align: center; font-weight: bold; color: var(--danger); font-size: 13px; }
+        .member-redeem-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #e8daef; font-size: 11px; flex-wrap: wrap; }
+        .member-redeem-row input { width: 56px; padding: 4px; border: 1px solid #bdc3c7; border-radius: 6px; text-align: center; font-weight: bold; color: var(--danger); font-size: 13px; }
 
         .cart-list { flex: 1; min-height: 60px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 8px 12px; border-bottom: 1px solid #e2e8f0; background: #fafbfc; }
         .cart-item { background: white; border: 1px solid #e2e8f0; padding: 9px 11px; margin-bottom: 7px; border-radius: 10px; }
@@ -131,7 +132,7 @@
         .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15,23,42,0.8); display: none; justify-content: center; align-items: center; z-index: 10000; padding: 12px; }
         .modal-privacy { background: rgba(15,23,42,0.96); }
         .modal-body { background: white; padding: 20px; border-radius: 20px; text-align: center; width: min(94vw, 390px); max-height: 90dvh; overflow-y: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.3); }
-        .modal-body.wide-modal { width: min(94vw, 490px); }
+        .modal-body.wide-modal { width: min(94vw, 510px); }
 
         .qr-wrapper { width: 190px; height: 190px; margin: 10px auto; background: white; display: flex; align-items: center; justify-content: center; border-radius: 12px; border: 1px solid #eee; overflow: hidden; }
         .qr-wrapper img { width: 100%; height: 100%; object-fit: contain; }
@@ -165,6 +166,10 @@
         .order-card { border: 1px solid #e2e8f0; border-radius: 10px; padding: 11px; margin-bottom: 9px; text-align: left; font-size: 12px; background: #fff; }
         .order-card.voided { opacity: 0.55; background: #fee2e2; border-color: #fca5a5; }
         .order-card-header { display: flex; justify-content: space-between; font-weight: bold; margin-bottom: 6px; color: var(--primary); border-bottom: 1px dashed #e2e8f0; padding-bottom: 4px; }
+
+        .promo-picker-grid { max-height: 140px; overflow-y: auto; background: white; border: 1px solid #cbd5e1; border-radius: 8px; padding: 6px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; font-size: 12px; }
+        .promo-picker-item { display: flex; align-items: center; gap: 5px; padding: 3px 4px; border-radius: 4px; cursor: pointer; }
+        .promo-picker-item:hover { background: #fff5eb; }
 
         #toast { position: fixed; top: 56px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 30px; color: white; display: none; z-index: 12000; font-size: 13px; font-weight: bold; box-shadow: 0 6px 16px rgba(0,0,0,0.25); max-width: 90vw; text-align: center; }
 
@@ -216,13 +221,14 @@
 <div id="toast"></div>
 <div id="printArea"></div>
 
-<!-- 現場入會 QR 彈窗 -->
+<!-- 現場入會 QR 彈窗（已揭露分級折抵上限與優惠不併用條款） -->
 <div class="modal modal-privacy" id="regQrModal">
     <div class="modal-body">
         <div style="font-size:11px; letter-spacing:2px; color:#8c6d46; font-weight:bold; margin-bottom:4px;">SHIN LI FA TEA × 嗜茶人</div>
         <h3 style="margin:0; font-size:20px; color:#2c3e35;">🎁 掃碼加入茶友會員</h3>
-        <div style="display:inline-block; margin-top:8px; background:#8c6d46; color:white; padding:4px 14px; border-radius:16px; font-size:12px; font-weight:bold;">新會員首次註冊即贈 50 點（可折抵 $50）</div>
-        <div id="regQrLocalWarn" style="display:none; margin-top:10px; background:#fee2e2; color:#b91c1c; padding:8px 10px; border-radius:8px; font-size:11px; font-weight:bold; text-align:left;">⚠️ 偵測到本機路徑 (file://)，手機掃碼無法開啟！請點擊下方鎖定正式網址。</div>
+        <div style="display:inline-block; margin-top:8px; background:#8c6d46; color:white; padding:4px 12px; border-radius:16px; font-size:11px; font-weight:bold;">新會員首次註冊即贈 50 點（1點=$1）</div>
+        <div style="font-size:11px; color:#64748b; margin-top:6px; line-height:1.45;">現萃茶飲單筆最高折 20%、茶葉禮盒與甜點最高折 10%<br>（提袋包材、特惠組合與其他折扣恕不併用點數）</div>
+        <div id="regQrLocalWarn" style="display:none; margin-top:8px; background:#fee2e2; color:#b91c1c; padding:8px 10px; border-radius:8px; font-size:11px; font-weight:bold; text-align:left;">⚠️ 偵測到本機路徑 (file://)，手機掃碼無法開啟！請點擊下方鎖定正式網址。</div>
         <div class="reg-qr-stage" id="regQrCanvasBox"></div>
         <div id="regQrUrlDisplay" style="font-size:11px; color:#64748b; word-break:break-all; margin-bottom:12px; background:#f8fafc; padding:6px 8px; border-radius:6px;"></div>
         <div style="display:flex; gap:8px; margin-bottom:10px;">
@@ -240,6 +246,47 @@
             </div>
         </div>
         <button onclick="closeModal('regQrModal')" style="background:none; border:none; color:#64748b; margin-top:12px; font-size:13px; font-weight:bold; cursor:pointer;">關閉並返回收銀</button>
+    </div>
+</div>
+
+<!-- ⭐ 自訂優惠組合管理與毛利試算彈窗 -->
+<div class="modal" id="promoMgrModal">
+    <div class="modal-body wide-modal">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;">
+            <h3 style="margin:0; color:#d35400;">🏷️ 優惠組合設定中心</h3>
+            <button type="button" onclick="syncPromosFromCloud(true)" style="background:#ebf5fb; color:#2980b9; border:1px solid #aed6f1; padding:5px 10px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer;">☁️ 同步雲端規則</button>
+        </div>
+        <div style="background:#fffaf0; border:1px solid #f6ad55; border-radius:12px; padding:12px; text-align:left; margin-bottom:12px;">
+            <div style="font-size:12px; font-weight:bold; color:#c05621; margin-bottom:8px;" id="promoFormHeading">➕ 新增優惠組合</div>
+            <div class="form-group">
+                <label>優惠名稱（顯示於購物車與結帳備註）</label>
+                <input type="text" id="promoNameInput" class="form-input" placeholder="如：布丁任選 3 入 $180、茶葉任選 2 盒折 $100">
+            </div>
+            <div style="display:grid; grid-template-columns: 1.4fr 0.75fr 0.95fr; gap:6px; margin-bottom:10px;">
+                <div class="form-group" style="margin:0;">
+                    <label>優惠類型</label>
+                    <select id="promoTypeInput" class="form-input" onchange="updatePromoMarginPreview()">
+                        <option value="fixed_price">任選 N 件特價 ($)</option>
+                        <option value="amount_off">任選 N 件現折 ($)</option>
+                        <option value="percent_off">任選 N 件打折 (90=9折)</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin:0;"><label>門檻件數</label><input type="number" id="promoQtyInput" class="form-input" min="1" value="2" oninput="updatePromoMarginPreview()"></div>
+                <div class="form-group" style="margin:0;"><label id="promoValLabel">特價金額 ($)</label><input type="number" id="promoValInput" class="form-input" min="1" value="180" oninput="updatePromoMarginPreview()"></div>
+            </div>
+            <div class="form-group">
+                <label>勾選適用商品（可跨分類多選）：</label>
+                <div id="promoProductPicker" class="promo-picker-grid"></div>
+            </div>
+            <div id="promoMarginBox" style="font-size:11px; padding:7px 10px; border-radius:8px; margin-bottom:10px; background:#edf2f7; color:#2d3748; font-weight:bold; line-height:1.4;">請勾選適用商品以試算最嚴苛毛利</div>
+            <div style="display:flex; gap:6px;">
+                <button type="button" onclick="savePromoRule()" style="flex:1.5; padding:10px; background:var(--promo-orange); color:white; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">💾 儲存優惠並同步雲端</button>
+                <button type="button" id="cancelPromoEditBtn" onclick="resetPromoForm()" style="display:none; flex:0.7; padding:10px; background:#e2e8f0; color:#475569; border:none; border-radius:8px; font-weight:bold; cursor:pointer;">取消編輯</button>
+            </div>
+        </div>
+        <div style="text-align:left; font-size:12px; font-weight:bold; color:var(--primary); margin-bottom:6px;">📋 目前優惠組合（同商品不重複折抵；觸發優惠時自動鎖定點數折抵）：</div>
+        <div id="promoRulesList" style="max-height:200px; overflow-y:auto; margin-bottom:12px;"></div>
+        <button onclick="closeModal('promoMgrModal')" style="background:var(--primary); color:white; border:none; padding:10px 25px; border-radius:8px; font-weight:bold; cursor:pointer;">完成並返回收銀</button>
     </div>
 </div>
 
@@ -317,7 +364,9 @@
                 <button onclick="openMemberRegModal('')" style="background:var(--crm-purple); color:white; border:none; padding:6px 12px; border-radius:8px; font-size:12px; font-weight:bold; cursor:pointer;">➕ 新增會員</button>
             </div>
         </div>
-        <div style="font-size:11px; color:#7f8c8d; text-align:left; margin-bottom:8px;">集點：實付每滿 $100 贈 1 點 ｜ 1 點折 $1 ｜ 總會員：<b id="totalMembersCount">0</b> 位</div>
+        <div style="font-size:11px; color:#7f8c8d; text-align:left; margin-bottom:8px; line-height:1.45;">
+            實付滿 $100 贈 1 點 ｜ 1 點折 $1（茶飲上限 20%、茶葉與甜點上限 10%，優惠不併用）｜ 總會員：<b id="totalMembersCount">0</b> 位
+        </div>
         <input type="text" id="memberDirSearch" class="form-input" placeholder="🔍 搜尋手機號碼、姓名或茶品風味喜好..." oninput="renderMemberDirList()" style="margin-bottom:10px;">
         <div id="memberDirListContainer" style="max-height: 360px; overflow-y: auto; margin-bottom: 12px;"></div>
         <button onclick="closeModal('memberDirModal')" style="background:var(--primary); color:white; border:none; padding:10px 25px; border-radius:8px; font-weight:bold; cursor:pointer;">關閉名錄</button>
@@ -428,9 +477,7 @@
                 <button class="btn-quick-cash" onclick="setQuickCash(1000)">$1000</button>
             </div>
             <input type="number" id="cashReceivedInput" class="modal-input" placeholder="輸入顧客實付現金" oninput="calcChange()" style="margin-bottom:8px; font-size:18px; font-weight:bold;">
-            <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:bold; padding:2px 6px;">
-                <span>應找零：</span><span id="changeVal" style="color:var(--success); font-size:22px;">$0</span>
-            </div>
+            <div style="display:flex; justify-content:space-between; font-size:16px; font-weight:bold; padding:2px 6px;"><span>應找零：</span><span id="changeVal" style="color:var(--success); font-size:22px;">$0</span></div>
         </div>
 
         <div id="nonCashSection" style="display:none;">
@@ -543,6 +590,7 @@
         <div class="header-group">
             <button class="nav-btn btn-qr-reg" onclick="openRegQrModal()">📱 入會 QR</button>
             <button class="nav-btn btn-crm" onclick="openMemberDirModal()">👥 會員名錄</button>
+            <button class="nav-btn btn-promo" onclick="openPromoMgrModal()">🏷️ 優惠設定</button>
             <button class="nav-btn btn-orders" onclick="openHistoryModal()">🧾 訂單/改帳</button>
             <span style="color:#475569;">|</span>
             <button class="nav-btn btn-inv" id="viewToggleBtn" onclick="toggleView()">📊 庫存管理</button>
@@ -568,7 +616,7 @@
                 <div class="hold-btns">
                     <button class="btn-hold" onclick="openHoldInputModal()">📥 掛單</button>
                     <button class="btn-hold" onclick="openHoldModal()" id="btnRestoreHold">📤 取單 (0)</button>
-                    <button class="btn-hold" onclick="refreshAllCloudData(true)" title="從雲端刷新庫存與會員">🔄</button>
+                    <button class="btn-hold" onclick="refreshAllCloudData(true)" title="從雲端刷新庫存、會員與優惠">🔄</button>
                 </div>
             </div>
 
@@ -589,10 +637,10 @@
                     </div>
                     <div id="am-pref" style="font-size:11px; color:#5b2c6f; margin-top:3px;"></div>
                     <div class="member-redeem-row">
-                        <span>💎 點數折抵 (1點=$1)：</span>
+                        <span>💎 折點 <small id="maxRedeemHint" style="color:var(--crm-purple); font-weight:bold;">(本單上限 0 點)</small>：</span>
                         <div style="display:flex; align-items:center; gap:4px;">
-                            <input type="number" id="redeemPointsInput" min="0" value="0" oninput="handleRedeemPointsInput()">
-                            <button onclick="redeemAllPoints()" style="border:1px solid var(--crm-purple); background:white; color:var(--crm-purple); border-radius:6px; font-size:11px; padding:3px 8px; cursor:pointer; font-weight:bold;">全折</button>
+                            <input type="number" id="redeemPointsInput" min="0" max="0" value="0" oninput="handleRedeemPointsInput()">
+                            <button onclick="redeemAllPoints()" style="border:1px solid var(--crm-purple); background:white; color:var(--crm-purple); border-radius:6px; font-size:11px; padding:3px 8px; cursor:pointer; font-weight:bold;">折上限</button>
                         </div>
                     </div>
                 </div>
@@ -661,17 +709,32 @@
 </div>
 
 <script>
-    // ⚠️ 請確認此網址與「pos 專案 (POS_Code.gs v4)」部署的 /exec 網址完全一致（不可填成獨立入會 API 網址）
-    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxVpHmGnoTFgJvOIftI4AabIqSP-zWGfN8gN3YUY2SbLn7tjY5N9-ZnCxlspKAIlq6F-w/exec";
+    // ⚠️ 請確認此網址與「pos 專案 (POS_Code.gs v5)」部署的 /exec 網址完全一致（不可填成獨立入會網址）
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycby_S-b2DN3D6M-_zba5usRhyyjc1Lyf3Ns4g_UyAAAHJAyUUIrqlL_0Uva5NHpruzM_OQ/exec";
     const LINE_PAY_IMG = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
     const BANK_TRANSFER_IMG = "data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=";
 
-    const PROMO_PUDDING_IDS = [20, 21, 22];
-    const PUDDING_COMBO_PRICE = 180;
-    const PUDDING_COMBO_QTY = 3;
     const DENOM_LIST = [1000, 500, 100, 50, 10, 5, 1];
     const POINTS_EARN_RATE = 100;
     const POINT_REDEEM_VALUE = 1;
+
+    // 🎯 品類分級點數折抵上限與優惠互斥設定
+    const CATEGORY_REDEEM_RATIO = {
+        "🥤 現萃茶飲": 0.20,
+        "📦 茶葉與禮盒": 0.10,
+        "🍰 精緻甜點": 0.10,
+        "🛍️ 其他": 0.00
+    };
+    const PRODUCT_REDEEM_RATIO_OVERRIDE = {
+        12: 0.00, // 提袋/包材：不折抵
+        19: 0.10  // 紙包茶體驗：開放 10%
+    };
+    const ALLOW_POINTS_WITH_GLOBAL_DISC = false; // 整單折扣（95折/8折/自訂）不可併用點數
+    const BLOCK_WHOLE_ORDER_ON_COMBO = true;     // true=觸發任一優惠組合整單鎖死；false=僅優惠品項不折點
+
+    const DEFAULT_PROMOS = [
+        { id: 'promo_pudding_default', name: '布丁任選 3 入 $180', type: 'fixed_price', qty: 3, value: 180, productIds: [20, 21, 22], enabled: true }
+    ];
 
     const DEFAULT_FLAVOR_OPTIONS = [
         "未指定 / 尚未記錄", "清香型（文山包種 / 碧螺春）", "蜜香熟果韻（蜜香紅茶 / 東方美人）",
@@ -706,9 +769,11 @@
     ];
 
     let PRODUCTS = [...DEFAULT_PRODUCTS];
+    let PROMOS = JSON.parse(JSON.stringify(DEFAULT_PROMOS));
     let FLAVOR_OPTIONS = [...DEFAULT_FLAVOR_OPTIONS];
     let MEMBERS = [];
-    let currentMember = null, redeemedPoints = 0, editingMemberPhone = null, viewingHistoryPhone = null;
+    let currentMember = null, redeemedPoints = 0, currentMaxRedeemPoints = 0, redeemBlockReason = '';
+    let editingMemberPhone = null, viewingHistoryPhone = null, editingPromoId = null;
     let selectedCategory = 'ALL', cart = {}, heldOrders = [];
     let state = { disc: 0, gender: '未知', age: '51+', method: '現金' };
     let pendingDrinkId = null, drinkSpec = { ice: '少冰', sweet: '無糖原萃' };
@@ -733,7 +798,242 @@
         });
     };
 
-    // --- 入會 QR 模組 ---
+    // --- 🏷️ 動態優惠組合管理與計價引擎 ---
+    function savePromosCatalog() { localStorage.setItem('pos_v11_promos', JSON.stringify(PROMOS)); }
+
+    function evaluateDynamicPromos(items) {
+        const unitPool = [];
+        items.forEach(item => {
+            if (item.type !== 'normal') return;
+            for (let q = 0; q < item.qty; q++) unitPool.push({ id: item.id, price: item.price, cat: item.cat, used: false });
+        });
+
+        let totalDiscount = 0, totalSets = 0;
+        const appliedDetails = [];
+
+        PROMOS.filter(p => p.enabled !== false && p.qty >= 1 && Array.isArray(p.productIds) && p.productIds.length > 0).forEach(promo => {
+            const candidates = unitPool.filter(u => !u.used && promo.productIds.includes(u.id)).sort((a, b) => b.price - a.price);
+            const possibleSets = Math.floor(candidates.length / promo.qty);
+            let setsApplied = 0, savedSum = 0;
+
+            for (let s = 0; s < possibleSets; s++) {
+                const bundle = candidates.slice(s * promo.qty, (s + 1) * promo.qty);
+                const bundleOrig = bundle.reduce((sum, u) => sum + u.price, 0);
+                let saving = 0;
+                if (promo.type === 'fixed_price') saving = Math.max(0, bundleOrig - promo.value);
+                else if (promo.type === 'amount_off') saving = Math.min(bundleOrig, Math.max(0, promo.value));
+                else if (promo.type === 'percent_off') {
+                    const pct = Math.min(99, Math.max(1, promo.value));
+                    saving = Math.max(0, bundleOrig - Math.round(bundleOrig * (pct / 100)));
+                }
+                if (saving > 0) {
+                    bundle.forEach(u => u.used = true);
+                    setsApplied++; savedSum += saving;
+                }
+            }
+            if (setsApplied > 0) {
+                totalSets += setsApplied; totalDiscount += savedSum;
+                appliedDetails.push({ name: promo.name, sets: setsApplied, saved: savedSum });
+            }
+        });
+        return { totalDiscount, totalSets, appliedDetails, unitPool };
+    }
+
+    function calcRedeemAllowance(promoResult, afterDisc) {
+        if (!currentMember || currentMember.points <= 0) return { maxPoints: 0, reason: '' };
+        if (!ALLOW_POINTS_WITH_GLOBAL_DISC && state.disc !== 0) {
+            return { maxPoints: 0, reason: '已套整單折扣・不併用點數' };
+        }
+        if (BLOCK_WHOLE_ORDER_ON_COMBO && promoResult.totalSets > 0) {
+            return { maxPoints: 0, reason: '含優惠組合・不併用點數' };
+        }
+        let totalMaxAmt = 0;
+        promoResult.unitPool.forEach(u => {
+            if (u.used) return;
+            const ratio = (PRODUCT_REDEEM_RATIO_OVERRIDE[u.id] !== undefined)
+                ? PRODUCT_REDEEM_RATIO_OVERRIDE[u.id]
+                : (CATEGORY_REDEEM_RATIO[u.cat] ?? 0);
+            totalMaxAmt += u.price * ratio;
+        });
+        const maxByPolicy = Math.floor((totalMaxAmt + 1e-6) / POINT_REDEEM_VALUE);
+        const maxByPayable = Math.floor(afterDisc / POINT_REDEEM_VALUE);
+        const maxPoints = Math.min(currentMember.points, maxByPolicy, maxByPayable);
+        if (maxPoints <= 0 && promoResult.totalSets > 0) return { maxPoints: 0, reason: '優惠組合不併用點數' };
+        return { maxPoints, reason: '' };
+    }
+
+    function openPromoMgrModal() {
+        resetPromoForm();
+        renderPromoRulesList();
+        document.getElementById('promoMgrModal').style.display = 'flex';
+    }
+
+    function renderPromoProductPicker(selectedIds = []) {
+        document.getElementById('promoProductPicker').innerHTML = PRODUCTS.map(p => `
+            <label class="promo-picker-item">
+                <input type="checkbox" class="promo-prod-chk" value="${p.id}" ${selectedIds.includes(p.id) ? 'checked' : ''} onchange="updatePromoMarginPreview()">
+                <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${p.name} <small style="color:#64748b;">$${p.price}/本$${p.cost}</small></span>
+            </label>`).join('');
+        updatePromoMarginPreview();
+    }
+
+    function resetPromoForm() {
+        editingPromoId = null;
+        document.getElementById('promoFormHeading').innerText = '➕ 新增優惠組合';
+        document.getElementById('cancelPromoEditBtn').style.display = 'none';
+        document.getElementById('promoNameInput').value = '';
+        document.getElementById('promoTypeInput').value = 'fixed_price';
+        document.getElementById('promoQtyInput').value = 2;
+        document.getElementById('promoValInput').value = 180;
+        renderPromoProductPicker([]);
+    }
+
+    function updatePromoMarginPreview() {
+        const type = document.getElementById('promoTypeInput').value;
+        const qty = Math.max(1, parseInt(document.getElementById('promoQtyInput').value, 10) || 1);
+        const val = Math.max(0, parseFloat(document.getElementById('promoValInput').value) || 0);
+        document.getElementById('promoValLabel').innerText = { fixed_price: '特價金額 ($)', amount_off: '現折金額 ($)', percent_off: '折扣(90=9折)' }[type];
+
+        const checkedIds = Array.from(document.querySelectorAll('.promo-prod-chk:checked')).map(el => Number(el.value));
+        const box = document.getElementById('promoMarginBox');
+        if (!checkedIds.length) {
+            box.style.background = '#edf2f7'; box.style.color = '#2d3748';
+            box.innerText = '請勾選至少 1 項適用商品以試算最嚴苛毛利';
+            return { minProfit: 0, checkedIds };
+        }
+        const prods = PRODUCTS.filter(p => checkedIds.includes(p.id));
+        const maxCost = Math.max(...prods.map(p => Number(p.cost) || 0));
+        const minPrice = Math.min(...prods.map(p => Number(p.price) || 0));
+        const worstCost = maxCost * qty;
+        let minRev = 0;
+        if (type === 'fixed_price') minRev = val;
+        else if (type === 'amount_off') minRev = Math.max(0, (minPrice * qty) - val);
+        else minRev = Math.round((minPrice * qty) * (Math.min(99, Math.max(1, val)) / 100));
+
+        const minProfit = minRev - worstCost;
+        const marginPct = minRev > 0 ? ((minProfit / minRev) * 100).toFixed(1) : '0.0';
+        if (minProfit < 0) {
+            box.style.background = '#fed7d7'; box.style.color = '#9b2c2c';
+            box.innerText = `🚨 虧損警告：若全選高成本品，實收 $${minRev} ＜ 成本 $${worstCost}（每組倒賠 $${Math.abs(minProfit)}）`;
+        } else if (parseFloat(marginPct) < 15) {
+            box.style.background = '#fefcbf'; box.style.color = '#975a16';
+            box.innerText = `⚠️ 低毛利提醒：最嚴苛實收 $${minRev} / 成本 $${worstCost} / 毛利 $${minProfit}（${marginPct}%）`;
+        } else {
+            box.style.background = '#c6f6d5'; box.style.color = '#22543d';
+            box.innerText = `✅ 毛利安全：最嚴苛實收 $${minRev} / 成本 $${worstCost} / 最低毛利 $${minProfit}（${marginPct}%）`;
+        }
+        return { minProfit, checkedIds };
+    }
+
+    function savePromoRule() {
+        const name = document.getElementById('promoNameInput').value.trim();
+        const type = document.getElementById('promoTypeInput').value;
+        const qty = parseInt(document.getElementById('promoQtyInput').value, 10) || 0;
+        const value = parseFloat(document.getElementById('promoValInput').value) || 0;
+        const { minProfit, checkedIds } = updatePromoMarginPreview();
+
+        if (!name) return notify("❌ 請輸入優惠名稱", true);
+        if (qty < 1) return notify("❌ 門檻件數須大於等於 1", true);
+        if (type === 'percent_off' && (value < 1 || value > 99)) return notify("❌ 打折數值須介於 1～99（例如 90 代表 9 折）", true);
+        if (type !== 'percent_off' && value <= 0) return notify("❌ 請輸入大於 0 的優惠金額", true);
+        if (!checkedIds.length) return notify("❌ 請至少勾選 1 項適用商品", true);
+        if (minProfit < 0 && !confirm(`🚨 警告：此組合在最嚴苛情況下每組將倒賠 $${Math.abs(minProfit)}！確定仍要儲存嗎？`)) return;
+
+        if (editingPromoId) {
+            const target = PROMOS.find(p => p.id === editingPromoId);
+            if (target) Object.assign(target, { name, type, qty, value, productIds: checkedIds });
+        } else {
+            PROMOS.push({ id: 'promo_' + Date.now(), name, type, qty, value, productIds: checkedIds, enabled: true });
+        }
+        commitPromosSync(`✅ 優惠組合 [${name}] 已儲存並推送雲端`);
+        resetPromoForm();
+    }
+
+    function editPromoRule(id) {
+        const p = PROMOS.find(x => x.id === id); if (!p) return;
+        editingPromoId = id;
+        document.getElementById('promoFormHeading').innerText = `✏️ 編輯優惠組合：${p.name}`;
+        document.getElementById('cancelPromoEditBtn').style.display = 'inline-block';
+        document.getElementById('promoNameInput').value = p.name;
+        document.getElementById('promoTypeInput').value = p.type;
+        document.getElementById('promoQtyInput').value = p.qty;
+        document.getElementById('promoValInput').value = p.value;
+        renderPromoProductPicker(p.productIds || []);
+    }
+
+    function togglePromoRule(id) {
+        const p = PROMOS.find(x => x.id === id); if (!p) return;
+        p.enabled = !p.enabled;
+        commitPromosSync(`${p.enabled ? '🟢 已啟用' : '⏸️ 已暫停'}優惠：[${p.name}]`);
+    }
+
+    function deletePromoRule(id) {
+        const p = PROMOS.find(x => x.id === id);
+        if (!p || !confirm(`確定刪除優惠組合「${p.name}」嗎？`)) return;
+        PROMOS = PROMOS.filter(x => x.id !== id);
+        if (editingPromoId === id) resetPromoForm();
+        commitPromosSync(`🗑️ 已刪除優惠組合：[${p.name}]`);
+    }
+
+    function commitPromosSync(msg) {
+        savePromosCatalog();
+        syncQueue = syncQueue.filter(q => q.action !== 'savePromos');
+        syncQueue.push({ action: 'savePromos', promos: PROMOS, ts: Date.now() });
+        saveData(); processQueue(); renderPromoRulesList(); updateUI();
+        notify(msg);
+    }
+
+    function renderPromoRulesList() {
+        const box = document.getElementById('promoRulesList');
+        if (!PROMOS.length) { box.innerHTML = `<div style="color:#94a3b8; padding:18px;">目前無任何優惠組合</div>`; return; }
+        box.innerHTML = PROMOS.map(p => {
+            const desc = p.type === 'fixed_price' ? `任選 ${p.qty} 件特價 $${p.value}`
+                : p.type === 'amount_off' ? `任選 ${p.qty} 件現折 $${p.value}`
+                : `任選 ${p.qty} 件享 ${p.value / 10} 折`;
+            const prodNames = (p.productIds || []).map(id => { const item = PRODUCTS.find(x => x.id === id); return item ? item.name : `#${id}`; }).join('、');
+            return `<div class="order-card" style="border-left:4px solid ${p.enabled ? 'var(--promo-orange)' : '#cbd5e1'}; opacity:${p.enabled ? '1' : '0.6'};">
+                <div class="order-card-header"><span>${p.enabled ? '🟢' : '⏸️'} ${p.name}</span><span style="color:#d35400;">${desc}</span></div>
+                <div style="font-size:11px; color:#64748b; margin-bottom:7px; line-height:1.4;">適用：${prodNames || '未選商品'}</div>
+                <div style="display:flex; justify-content:flex-end; gap:6px; flex-wrap:wrap;">
+                    <button type="button" onclick="togglePromoRule('${p.id}')" style="border:1px solid #cbd5e1; background:white; border-radius:6px; font-size:11px; padding:4px 9px; cursor:pointer;">${p.enabled ? '⏸️ 暫停' : '▶️ 啟用'}</button>
+                    <button type="button" onclick="editPromoRule('${p.id}')" style="border:1px solid #aed6f1; background:#ebf5fb; color:#2980b9; border-radius:6px; font-size:11px; padding:4px 9px; cursor:pointer;">✏️ 編輯</button>
+                    <button type="button" onclick="deletePromoRule('${p.id}')" style="border:1px solid #fca5a5; background:#fef2f2; color:var(--danger); border-radius:6px; font-size:11px; padding:4px 9px; cursor:pointer;">🗑️ 刪除</button>
+                </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function syncPromosFromCloud(showNotify = false) {
+        if (!SCRIPT_URL || !navigator.onLine) return;
+        const url = `${SCRIPT_URL}${SCRIPT_URL.includes('?') ? '&' : '?'}action=getPromos&t=${Date.now()}`;
+        try {
+            const r = await fetch(url, { redirect: 'follow' });
+            const res = await r.json();
+            if (res && res.status === 'ready') {
+                if (showNotify) notify("❌ SCRIPT_URL 誤填成入會 API，請改回 POS 專案網址！", true);
+                return;
+            }
+            const hasPendingPromoSave = syncQueue.some(q => q.action === 'savePromos');
+            if (hasPendingPromoSave) return;
+
+            if (res && res.initialized === true && Array.isArray(res.promos)) {
+                PROMOS = res.promos;
+                savePromosCatalog();
+                updateUI();
+                if (document.getElementById('promoMgrModal').style.display === 'flex') renderPromoRulesList();
+                if (showNotify) notify(`☁️ 已同步雲端優惠規則 (共 ${PROMOS.length} 組)`);
+            } else if (Array.isArray(res) && res.length > 0) {
+                PROMOS = res; savePromosCatalog(); updateUI();
+                if (showNotify) notify(`☁️ 已同步雲端優惠規則 (共 ${PROMOS.length} 組)`);
+            } else if (showNotify) {
+                notify("ℹ️ 雲端尚未建立「優惠組合」分頁，儲存任一組合即自動建表");
+            }
+        } catch (e) {
+            if (showNotify) notify("⚠️ 雲端優惠載入失敗", true);
+        }
+    }
+
+    // --- 📱 入會 QR 模組 ---
     function getResolvedRegUrl() {
         const saved = localStorage.getItem('pos_v11_reg_url');
         if (saved && saved.trim()) return saved.trim();
@@ -792,8 +1092,12 @@
         document.getElementById('memberQuickInput').focus();
     }
 
-    // --- 雲端同步核心（支援多機同步刪除與 C 欄庫存校準） ---
-    function refreshAllCloudData(showNotify = true) { refreshStock(showNotify); syncMembersFromCloud(showNotify); }
+    // --- ☁️ 雲端資料同步核心 ---
+    function refreshAllCloudData(showNotify = true) {
+        refreshStock(showNotify);
+        syncMembersFromCloud(showNotify);
+        syncPromosFromCloud(false);
+    }
 
     async function syncMembersFromCloud(showNotify = false) {
         if (!SCRIPT_URL || !navigator.onLine) return;
@@ -813,7 +1117,6 @@
                 if (/^09\d{8}$/.test(phone)) normalizedCloud.push({ ...cm, phone });
             });
 
-            // 無待傳會員異動時，以雲端名單為單一真實來源（同步反映其他設備的會員移除）
             const hasPendingMemberOps = syncQueue.some(q => q.action === 'upsertMember' || q.action === 'deleteMember');
             if (hasPendingMemberOps) {
                 const map = new Map();
@@ -925,6 +1228,8 @@
         const promoBox = document.getElementById('promoMessageContainer');
         const earnEl = document.getElementById('earnPointsPreview');
         const mobBadge = document.getElementById('mobCartBadge');
+        const hintEl = document.getElementById('maxRedeemHint');
+        const inpEl = document.getElementById('redeemPointsInput');
         const totalUnits = items.reduce((s, i) => s + i.qty, 0);
         document.getElementById('cartTotalQtyBadge').innerText = `(${totalUnits} 件)`;
 
@@ -934,7 +1239,11 @@
             document.getElementById('discAmt').innerText = "-$0";
             document.getElementById('finalTotal').innerText = "$0";
             if (mobBadge) mobBadge.innerText = "0 件 · $0";
-            promoBox.innerHTML = ""; earnEl.innerText = ""; return;
+            promoBox.innerHTML = ""; earnEl.innerText = "";
+            currentMaxRedeemPoints = 0; redeemedPoints = 0; redeemBlockReason = '';
+            if (inpEl) { inpEl.value = 0; inpEl.max = 0; }
+            if (hintEl) { hintEl.innerText = '(本單上限 0 點)'; hintEl.style.color = 'var(--crm-purple)'; }
+            return;
         }
 
         list.innerHTML = items.map(i => {
@@ -965,35 +1274,49 @@
             </div>`;
         }).join('');
 
-        let sub = 0, normalSub = 0, itemDiscAmt = 0, eligiblePuddings = [];
+        let sub = 0, normalSub = 0, itemDiscAmt = 0;
         items.forEach(i => {
             const rowOrig = i.price * i.qty; sub += rowOrig;
-            if (i.type === 'normal') {
-                normalSub += rowOrig;
-                if (PROMO_PUDDING_IDS.includes(i.id)) for (let q = 0; q < i.qty; q++) eligiblePuddings.push(i.price);
-            } else itemDiscAmt += rowOrig;
+            if (i.type === 'normal') normalSub += rowOrig;
+            else itemDiscAmt += rowOrig;
         });
 
-        let comboDisc = 0;
-        eligiblePuddings.sort((a, b) => b - a);
-        const comboSets = Math.floor(eligiblePuddings.length / PUDDING_COMBO_QTY);
-        if (comboSets > 0) {
-            for (let s = 0; s < comboSets; s++) {
-                const d = eligiblePuddings.slice(s * PUDDING_COMBO_QTY, (s + 1) * PUDDING_COMBO_QTY).reduce((a, b) => a + b, 0) - PUDDING_COMBO_PRICE;
-                if (d > 0) comboDisc += d;
-            }
-            normalSub -= comboDisc; itemDiscAmt += comboDisc;
-            promoBox.innerHTML = `<div style="font-size:12px; font-weight:bold; color:var(--danger); text-align:right; margin-bottom:4px;">🎉 已套用 ${comboSets} 組布丁優惠 (省 $${comboDisc})</div>`;
+        // 動態評估所有自訂優惠組合
+        const promoRes = evaluateDynamicPromos(items);
+        if (promoRes.totalDiscount > 0) {
+            normalSub -= promoRes.totalDiscount;
+            itemDiscAmt += promoRes.totalDiscount;
+            promoBox.innerHTML = promoRes.appliedDetails.map(d =>
+                `<div style="font-size:11px; font-weight:bold; color:var(--danger); text-align:right; margin-bottom:3px;">🎉 ${d.name} ×${d.sets}（省 $${d.saved}）</div>`
+            ).join('');
         } else promoBox.innerHTML = "";
 
         let afterDisc = normalSub, globalDiscAmt = 0;
         if (state.disc > 0 && state.disc < 1) { afterDisc = Math.round(normalSub * state.disc); globalDiscAmt = normalSub - afterDisc; }
         else if (state.disc < 0) { globalDiscAmt = Math.min(Math.abs(state.disc), normalSub); afterDisc = normalSub - globalDiscAmt; }
 
+        // 品類分級折抵上限 ＋ 優惠互斥風控
+        const allow = calcRedeemAllowance(promoRes, afterDisc);
+        currentMaxRedeemPoints = allow.maxPoints;
+        redeemBlockReason = allow.reason;
+
+        if (hintEl) {
+            if (redeemBlockReason) {
+                hintEl.innerText = `(${redeemBlockReason})`;
+                hintEl.style.color = 'var(--danger)';
+            } else {
+                hintEl.innerText = `(本單上限 ${currentMaxRedeemPoints} 點)`;
+                hintEl.style.color = 'var(--crm-purple)';
+            }
+        }
+        if (inpEl) inpEl.max = currentMaxRedeemPoints;
+
         let pointDiscAmt = 0;
         if (currentMember && redeemedPoints > 0) {
-            const maxUse = Math.min(currentMember.points, Math.floor(afterDisc / POINT_REDEEM_VALUE));
-            if (redeemedPoints > maxUse) { redeemedPoints = maxUse; document.getElementById('redeemPointsInput').value = redeemedPoints; }
+            if (redeemedPoints > currentMaxRedeemPoints) {
+                redeemedPoints = currentMaxRedeemPoints;
+                if (inpEl) inpEl.value = redeemedPoints;
+            }
             pointDiscAmt = redeemedPoints * POINT_REDEEM_VALUE;
         }
 
@@ -1065,26 +1388,28 @@
         const change = state.method === '現金' ? Math.max(0, cashReceived - total) : 0;
 
         const typeMap = { normal: '', sample: '(茶樣)', pr: '(公關)' };
-        const printMap = {}; let puddingCount = 0;
+        const printMap = {};
         items.forEach(i => {
             const key = `${i.name}${i.customNote ? `[${i.customNote}]` : ''}${typeMap[i.type]}`;
             printMap[key] = (printMap[key] || 0) + i.qty;
-            if (PROMO_PUDDING_IDS.includes(i.id) && i.type === 'normal') puddingCount += i.qty;
         });
 
+        const promoRes = evaluateDynamicPromos(items);
         const itemsStr = Object.entries(printMap).map(([k, v]) => `${k}x${v}`).join(', ');
         let noteStr = '';
         if (state.disc > 0 && state.disc < 1) noteStr += `整單折扣:${state.disc * 10}折 `;
         else if (state.disc < 0) noteStr += `整單折抵:$${Math.abs(state.disc)} `;
-        const comboSets = Math.floor(puddingCount / PUDDING_COMBO_QTY);
-        if (comboSets > 0) noteStr += `(含布丁組合x${comboSets}) `;
+        if (promoRes.appliedDetails.length > 0) {
+            noteStr += `(${promoRes.appliedDetails.map(d => `${d.name}x${d.sets}`).join('+')}) `;
+        }
         if (currentMember) noteStr += `會員:${currentMember.name}(${maskPhone(currentMember.phone)}) 折${redeemedPoints}點 `;
         if (taxId) noteStr += `統編:${taxId} `;
         if (carrier) noteStr += `載具:${carrier}`;
 
         let pointsUsed = 0, pointsEarned = 0, memberBalanceAfter = 0, memberPhone = '', memberName = '';
         if (currentMember) {
-            pointsUsed = redeemedPoints; pointsEarned = Math.floor(total / POINTS_EARN_RATE);
+            pointsUsed = Math.min(redeemedPoints, currentMaxRedeemPoints);
+            pointsEarned = Math.floor(total / POINTS_EARN_RATE);
             currentMember.points = Math.max(0, currentMember.points - pointsUsed + pointsEarned);
             currentMember.totalSpend = (currentMember.totalSpend || 0) + total;
             currentMember.visitCount = (currentMember.visitCount || 0) + 1;
@@ -1163,7 +1488,7 @@
         closeModal('drinkModal'); pendingDrinkId = null;
     }
 
-    // --- 會員 CRM、歷史查詢與移除功能 ---
+    // --- 會員 CRM、歷史查詢與移除 ---
     function openMemberHistoryModal(phone) {
         const m = MEMBERS.find(x => x.phone === phone); if (!m) return notify("❌ 找不到會員資料", true);
         viewingHistoryPhone = phone;
@@ -1320,7 +1645,7 @@
         updateUI();
     }
     function unbindMember() {
-        currentMember = null; redeemedPoints = 0;
+        currentMember = null; redeemedPoints = 0; currentMaxRedeemPoints = 0; redeemBlockReason = '';
         document.getElementById('memberSearchBox').style.display = 'flex';
         document.getElementById('memberQuickInput').value = '';
         document.getElementById('activeMemberCard').style.display = 'none';
@@ -1328,12 +1653,22 @@
     }
     function handleRedeemPointsInput() {
         if (!currentMember) return;
-        let val = Math.max(0, Math.min(currentMember.points, parseInt(document.getElementById('redeemPointsInput').value) || 0));
-        redeemedPoints = val; document.getElementById('redeemPointsInput').value = val; updateUI();
+        const inp = document.getElementById('redeemPointsInput');
+        let val = parseInt(inp.value, 10) || 0;
+        if (val < 0) val = 0;
+        if (val > currentMaxRedeemPoints) {
+            val = currentMaxRedeemPoints;
+            notify(redeemBlockReason ? `⚠️ ${redeemBlockReason}` : `⚠️ 已達本單品類折抵上限（最多 ${currentMaxRedeemPoints} 點）`, true);
+        }
+        redeemedPoints = val; inp.value = val; updateUI();
     }
     function redeemAllPoints() {
         if (!currentMember || currentMember.points <= 0) return notify("該會員目前無可用點數", true);
-        redeemedPoints = currentMember.points; document.getElementById('redeemPointsInput').value = redeemedPoints; updateUI();
+        if (redeemBlockReason) return notify(`⚠️ ${redeemBlockReason}`, true);
+        if (currentMaxRedeemPoints <= 0) return notify("⚠️ 目前購物車內商品無可折抵額度（包材不折抵或金額未達門檻）", true);
+        redeemedPoints = currentMaxRedeemPoints;
+        document.getElementById('redeemPointsInput').value = redeemedPoints;
+        updateUI();
     }
     function openMemberRegModal(prefillPhone = '', editPhone = null) {
         editingMemberPhone = editPhone;
@@ -1414,7 +1749,7 @@
     function deleteMember(phone) {
         const m = MEMBERS.find(x => x.phone === phone);
         if (!m) return notify("❌ 找不到該會員資料", true);
-        const msg = `確定要移除以下會員嗎？\n\n姓名：${m.name}\n手機：${m.phone}\n剩餘點數：${m.points || 0} 點（累計消費 $${(m.totalSpend || 0).toLocaleString()}）\n\n⚠️ 移除後資料將自動備份至試算表「會員移除紀錄」，且系統將阻擋該手機號重複領取 50 點迎賓禮。`;
+        const msg = `確定要移除以下會員嗎？\n\n姓名：${m.name}\n手機：${m.phone}\n剩餘點數：${m.points || 0} 點（累計消費 $${(m.totalSpend || 0).toLocaleString()}）\n\n⚠️ 移除後將備份至試算表「會員移除紀錄」，且系統將阻擋該手機號重複領取 50 點迎賓禮。`;
         if (!confirm(msg)) return;
         if (currentMember && currentMember.phone === phone) unbindMember();
         MEMBERS = MEMBERS.filter(x => x.phone !== phone);
@@ -1705,7 +2040,7 @@
     }
     function downloadLogForDrive() {
         const a = document.createElement('a');
-        a.href = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), members: MEMBERS, orders: allHistory }, null, 2)], { type: "application/json" }));
+        a.href = URL.createObjectURL(new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), members: MEMBERS, promos: PROMOS, orders: allHistory }, null, 2)], { type: "application/json" }));
         a.download = `POS_Backup_${new Date().toLocaleDateString().replace(/\//g,'-')}.json`; a.click();
         notify("💾 備份檔已下載");
     }
@@ -1719,6 +2054,7 @@
             if (localStorage.getItem('pos_shift_data')) shiftData = JSON.parse(localStorage.getItem('pos_shift_data'));
             if (localStorage.getItem('pos_v11_products')) PRODUCTS = JSON.parse(localStorage.getItem('pos_v11_products'));
             if (localStorage.getItem('pos_v11_members')) MEMBERS = JSON.parse(localStorage.getItem('pos_v11_members'));
+            if (localStorage.getItem('pos_v11_promos')) PROMOS = JSON.parse(localStorage.getItem('pos_v11_promos'));
             if (localStorage.getItem('pos_v11_flavor_opts')) FLAVOR_OPTIONS = JSON.parse(localStorage.getItem('pos_v11_flavor_opts'));
         } catch (e) {}
         updateQueue();
