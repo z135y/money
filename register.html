@@ -3,12 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>🍵 嗜茶人 × 鑫利發茶園｜會員自助入會禮 50 點</title>
+    <title>🍵 嗜茶人 × 鑫利發茶園｜茶友會員自助註冊</title>
     <style>
         :root {
             --bg: #f6f4ef; --card: #ffffff; --primary: #2c3e35;
             --accent: #8c6d46; --success: #2e7d32; --danger: #c62828;
-            --line-green: #06c755; --text: #2b2b2b; --muted: #757575;
+            --line-green: #06c755; --text: #2b2b2b; --muted: #666666;
         }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body {
@@ -44,8 +44,8 @@
         .form-group label { display: block; font-size: 13px; font-weight: bold; color: var(--primary); margin-bottom: 5px; }
         .req { color: var(--danger); margin-left: 3px; }
         .opt { color: #999; font-weight: normal; font-size: 11px; margin-left: 4px; }
-        
-        /* 字級固定 16px 防止 iOS Safari 聚焦自動放大導致按鈕被推出畫面 */
+
+        /* 字級固定 16px，避免 iOS Safari 聚焦輸入框時自動放大畫面 */
         .form-control {
             width: 100%; padding: 11px 13px;
             border: 1.5px solid #dcd7cc; border-radius: 10px;
@@ -55,7 +55,15 @@
         .form-control:focus { border-color: var(--primary); background: #fff; }
         .form-control.invalid { border-color: var(--danger); background: #fff8f8; }
         .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-        
+
+        /* 註冊前透明揭露點數折抵與互斥規範（符合消保法揭露原則） */
+        .rules-box {
+            background: #fdfaf3; border: 1px solid #e8dcc4; border-radius: 10px;
+            padding: 10px 12px; margin-bottom: 12px;
+            font-size: 11.5px; color: #5c4b32; line-height: 1.55;
+        }
+        .rules-box strong { color: var(--primary); display: block; margin-bottom: 3px; font-size: 12px; }
+
         .consent-box {
             background: #f8f6f1; padding: 10px 12px; border-radius: 10px;
             font-size: 12px; color: var(--muted); line-height: 1.45;
@@ -63,7 +71,7 @@
         }
         .consent-box input { margin-top: 2px; transform: scale(1.15); flex-shrink: 0; }
 
-        /* 底部懸浮防遮擋送出列：鍵盤彈起時永遠吸附於鍵盤正上方 */
+        /* 底部懸浮防遮擋送出列：虛擬鍵盤彈起時仍固定在可視區最底部 */
         .sticky-action-bar {
             position: sticky; bottom: 0; z-index: 20;
             background: rgba(255, 255, 255, 0.96);
@@ -79,7 +87,7 @@
         }
         .btn-submit:active { transform: scale(0.99); }
         .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
-        
+
         .error-msg {
             color: var(--danger); background: #fdecea; padding: 9px 12px;
             border-radius: 8px; font-size: 13px; text-align: center;
@@ -87,11 +95,11 @@
         }
 
         .line-footer-link {
-            display: block; text-align: center; margin-top: 10px;
+            display: none; text-align: center; margin-top: 10px;
             font-size: 12px; color: #05a646; font-weight: bold; text-decoration: none;
         }
         .btn-line-cta {
-            display: flex; align-items: center; justify-content: center; gap: 8px;
+            display: none; align-items: center; justify-content: center; gap: 8px;
             width: 100%; padding: 14px; background: var(--line-green); color: #fff;
             border: none; border-radius: 12px; font-size: 15px; font-weight: bold;
             text-decoration: none; margin: 14px 0 12px;
@@ -106,9 +114,8 @@
         .mc-points { font-size: 26px; font-weight: 900; color: #e5c687; }
         .barcode-box { background: #ffffff; padding: 10px 8px 6px; border-radius: 10px; text-align: center; margin-top: 10px; }
         .barcode-num { font-family: monospace; font-size: 14px; letter-spacing: 3px; color: #111; font-weight: bold; margin-top: 4px; }
-        .tip-text { font-size: 12px; color: var(--muted); line-height: 1.6; }
+        .tip-text { font-size: 12px; color: var(--muted); line-height: 1.65; text-align: left; background: #f8f6f1; padding: 12px; border-radius: 10px; }
 
-        /* 超小螢幕高度緊縮（鍵盤彈起時縮減表頭高度，留出更多操作空間） */
         @media (max-height: 540px) {
             .header { padding: 12px 16px; }
             .brand-sub { display: none; }
@@ -123,7 +130,7 @@
     <div class="header">
         <div class="brand-sub">SHIN LI FA TEA × 嗜茶人</div>
         <h1>加入茶友會員</h1>
-        <div class="gift-badge">🎁 新會員首次註冊即贈 50 點（可折抵 $50）</div>
+        <div class="gift-badge">🎁 新會員首次註冊贈 50 點（1 點折 $1）</div>
     </div>
 
     <form class="form-body" id="registerFormView" onsubmit="event.preventDefault(); submitSelfRegister();" novalidate>
@@ -175,15 +182,21 @@
             </select>
         </div>
 
+        <div class="rules-box">
+            <strong>📌 會員集點與折抵說明</strong>
+            • 實付每滿 $100 累積 1 點；1 點可折抵消費 $1（新客禮 50 點每支手機限領一次）。<br>
+            • 單筆折抵上限：<b>現萃茶飲最高 20%</b>、<b>茶葉禮盒／精緻甜點／體驗最高 10%</b>。<br>
+            • 提袋包材、特惠組合與其他整單折扣活動恕不併用點數折抵。
+        </div>
+
         <label class="consent-box">
             <input type="checkbox" id="consentChk" checked>
-            <span>我同意嗜茶人與鑫利發茶園於會員集點、消費紀錄查詢及茶品優惠通知之目的範圍內蒐集並利用上述資料。<span class="req">*</span></span>
+            <span>我已閱讀上述點數使用規則，並同意嗜茶人與鑫利發茶園於會員集點、消費紀錄查詢及茶品優惠通知之目的範圍內蒐集並利用上述資料。<span class="req">*</span></span>
         </label>
 
-        <!-- 懸浮於虛擬鍵盤正上方的固定送出區 -->
         <div class="sticky-action-bar">
             <button type="submit" class="btn-submit" id="submitBtn">立即加入並領取 50 點</button>
-            <a id="footerLineLink" class="line-footer-link" href="#" target="_blank" rel="noopener noreferrer" onclick="return checkLineLink(event)">
+            <a id="footerLineLink" class="line-footer-link" href="#" target="_blank" rel="noopener noreferrer">
                 💬 已是會員？點此加入【嗜茶人】LINE 茶友社群 →
             </a>
         </div>
@@ -192,7 +205,7 @@
     <div class="success-view" id="successView">
         <div class="status-tag" id="resStatusTag">🎉 入會成功！已獲贈 50 點</div>
         <h2 style="margin: 4px 0 6px; font-size: 20px; color: var(--primary);" id="resGreeting">歡迎加入嗜茶人</h2>
-        <div style="font-size: 13px; color: var(--muted);">結帳時出示下方條碼或報手機號碼即可折抵</div>
+        <div style="font-size: 13px; color: var(--muted);">結帳時出示下方條碼或報手機號碼即可累點／折抵</div>
 
         <div class="member-card">
             <div class="mc-top">
@@ -212,57 +225,50 @@
             </div>
         </div>
 
-        <a id="successLineBtn" class="btn-line-cta" href="#" target="_blank" rel="noopener noreferrer" onclick="return checkLineLink(event)">
+        <a id="successLineBtn" class="btn-line-cta" href="#" target="_blank" rel="noopener noreferrer">
             <span>💬 加入【嗜茶人 × 鑫利發】LINE 茶友社群</span>
         </a>
 
         <div class="tip-text">
-            • 社群內不定期發布坪林新茶上市、展售市集快閃與茶友限定優惠。<br>
-            • 消費規則：實付每滿 $100 累積 1 點，1 點可折抵 $1。
+            • <b>累積規則</b>：實付每滿 $100 累積 1 點，1 點可折抵 $1。<br>
+            • <b>單筆折抵上限</b>：現萃茶飲最高折 20%；茶葉禮盒、精緻甜點與體驗最高折 10%。<br>
+            • <b>不併用範圍</b>：提袋包材、特惠組合與其他整單折扣活動恕不併用點數。
         </div>
     </div>
 </div>
 
 <script>
-    // ✅ 獨立會員註冊 API 網址
+    // ✅ 獨立會員註冊 API 網址 (對應 Register_Code.gs v2)
     const REGISTER_API_URL = "https://script.google.com/macros/s/AKfycbyUVIhHqwSdCpFfRABheO9m49Mv8H0MEp1vsRGTIX1L8wuOHnq4JlrgFS0tgDeiEpDR/exec";
 
-    // ⚠️ 請替換為您真實的 LINE 社群邀請網址 (例: https://line.me/ti/g2/xxxxxxxx)
-    const LINE_COMMUNITY_URL = "https://line.me/ti/g2/xs49eed5NJ-FcbzyeuCjJi304IHSHZ8N6FDWgw?utm_source=invitation&utm_medium=link_copy&utm_campaign=default";
+    // ⚙️ 選填：貼入真實 LINE 社群邀請連結（例：https://line.me/ti/g2/xxxx）；未設定時自動隱藏按鈕不打擾顧客
+    const LINE_COMMUNITY_URL = "";
 
     window.addEventListener('DOMContentLoaded', () => {
-        document.getElementById('footerLineLink').href = LINE_COMMUNITY_URL;
-        document.getElementById('successLineBtn').href = LINE_COMMUNITY_URL;
+        const hasValidLineUrl = /^https?:\/\//i.test(LINE_COMMUNITY_URL) && !LINE_COMMUNITY_URL.includes('請替換');
+        if (hasValidLineUrl) {
+            const footerLink = document.getElementById('footerLineLink');
+            const successBtn = document.getElementById('successLineBtn');
+            footerLink.href = LINE_COMMUNITY_URL;
+            successBtn.href = LINE_COMMUNITY_URL;
+            footerLink.style.display = 'block';
+            successBtn.style.display = 'flex';
+        }
 
         const phoneEl = document.getElementById('phoneInput');
         const nameEl = document.getElementById('nameInput');
 
-        // 手機輸入框聚焦時自動捲動至可視中央，避免被虛擬鍵盤遮蔽
         [phoneEl, nameEl].forEach(el => {
             el.addEventListener('focus', () => {
-                setTimeout(() => {
-                    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }, 260);
+                setTimeout(() => el.scrollIntoView({ behavior: 'smooth', block: 'center' }), 260);
             });
         });
 
-        // 自動濾除非數字字元，並在輸滿 10 碼有效手機時自動跳至姓名欄
         phoneEl.addEventListener('input', () => {
             phoneEl.value = phoneEl.value.replace(/\D/g, '').slice(0, 10);
-            if (/^09\d{8}$/.test(phoneEl.value) && !nameEl.value) {
-                nameEl.focus();
-            }
+            if (/^09\d{8}$/.test(phoneEl.value) && !nameEl.value) nameEl.focus();
         });
     });
-
-    function checkLineLink(e) {
-        if (LINE_COMMUNITY_URL.includes('請替換')) {
-            e.preventDefault();
-            alert('尚未設定 LINE 社群網址，請於 register.html 的 LINE_COMMUNITY_URL 貼上真實社群連結。');
-            return false;
-        }
-        return true;
-    }
 
     function renderCode39SVG(svgId, text) {
         const patterns = {
@@ -300,8 +306,6 @@
     async function submitSelfRegister() {
         document.getElementById('errBox').style.display = 'none';
         document.getElementById('phoneInput').classList.remove('invalid');
-
-        // 送出前主動收起虛擬鍵盤，確保完成畫面與條碼全螢幕完整顯示
         if (document.activeElement) document.activeElement.blur();
 
         const phone = document.getElementById('phoneInput').value.trim();
@@ -330,24 +334,29 @@
 
             const rawText = await response.text();
             if (rawText.trim().startsWith('<')) {
-                throw new Error("API 權限未公開（請至 Apps Script 管理部署確認「誰可以存取」設為「所有人」並建立新版本）");
+                throw new Error("API 權限未公開（請至獨立註冊 Apps Script 管理部署確認「誰可以存取」設為「所有人」並建立新版本）");
             }
 
             const result = JSON.parse(rawText);
             const displayName = result.name || name || '茶友';
+            const statusTag = document.getElementById('resStatusTag');
 
             if (result.status === 'created') {
-                document.getElementById('resStatusTag').innerText = "🎉 入會成功！已獲贈 50 點";
+                statusTag.innerText = "🎉 入會成功！已獲贈 50 點";
+                statusTag.style.background = "#e8f5e9";
+                statusTag.style.color = "var(--success)";
                 document.getElementById('resGreeting').innerText = `${displayName}，歡迎加入嗜茶人！`;
                 document.getElementById('cardName').innerText = displayName;
-                document.getElementById('cardPoints').innerText = result.points || 50;
+                document.getElementById('cardPoints').innerText = result.points ?? 50;
             } else if (result.status === 'exists') {
-                document.getElementById('resStatusTag').innerText = "👋 您已是茶友會員（不重複發放新戶禮）";
-                document.getElementById('resStatusTag').style.background = "#fff3e0";
-                document.getElementById('resStatusTag').style.color = "#e65100";
+                statusTag.innerText = result.rejoined
+                    ? "👋 歡迎重新加入茶友會員（迎賓禮限領一次）"
+                    : "👋 您已是茶友會員（不重複發放新戶禮）";
+                statusTag.style.background = "#fff3e0";
+                statusTag.style.color = "#e65100";
                 document.getElementById('resGreeting').innerText = `${displayName}，歡迎回來！`;
                 document.getElementById('cardName').innerText = displayName;
-                document.getElementById('cardPoints').innerText = result.points;
+                document.getElementById('cardPoints').innerText = result.points ?? 0;
             } else {
                 throw new Error(result.message || "註冊失敗");
             }
